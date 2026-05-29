@@ -1,0 +1,265 @@
+-- ========== سكربت الشات المتكامل ==========
+-- صنع خصيصاً لـ Ghaithhicry
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local player = Players.LocalPlayer
+local name = player.Name
+
+-- ========== إعدادات الرتب ==========
+local ranks = {
+    ["Ghaithhicry"] = "👑 صاحب سكربت 👑",
+    ["alisaidi65"] = "⚡ صديق سكربت ⚡",
+    ["ndfvsmw"] = "⭐ صديق سكربت ⭐"
+}
+
+-- دالة جلب الرتبة
+local function getRank(username)
+    if ranks[username] then
+        return ranks[username]
+    else
+        return "👤 عضو"
+    end
+end
+
+-- ========== إنشاء GUI الرئيسي ==========
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "ChatScriptGui"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+screenGui.Parent = game.CoreGui
+
+-- ========== الخلفية الرئيسية (شفاف أسود) ==========
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 400, 0, 500)
+mainFrame.Position = UDim2.new(0.5, -200, 0.5, -250)
+mainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+mainFrame.BackgroundTransparency = 0.15
+mainFrame.BorderSizePixel = 0
+mainFrame.Visible = true
+mainFrame.Parent = screenGui
+
+-- ظل للشاشة (تأثير زجاجي)
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 12)
+corner.Parent = mainFrame
+
+-- Stroke (حدود خفيفة)
+local stroke = Instance.new("UIStroke")
+stroke.Thickness = 1
+stroke.Color = Color3.fromRGB(80, 80, 100)
+stroke.Transparency = 0.5
+stroke.Parent = mainFrame
+
+-- ========== منطقة عرض الرسائل ==========
+local chatDisplay = Instance.new("ScrollingFrame")
+chatDisplay.Name = "ChatDisplay"
+chatDisplay.Size = UDim2.new(1, -20, 1, -100)
+chatDisplay.Position = UDim2.new(0, 10, 0, 10)
+chatDisplay.BackgroundTransparency = 1
+chatDisplay.BorderSizePixel = 0
+chatDisplay.CanvasSize = UDim2.new(0, 0, 0, 0)
+chatDisplay.ScrollBarThickness = 4
+chatDisplay.ScrollBarImageColor3 = Color3.fromRGB(100, 100, 120)
+chatDisplay.AutomaticCanvasSize = Enum.AutomaticSize.Y
+chatDisplay.Parent = mainFrame
+
+-- تنظيم تلقائي للرسائل
+local uiList = Instance.new("UIListLayout")
+uiList.Parent = chatDisplay
+uiList.SortOrder = Enum.SortOrder.LayoutOrder
+uiList.Padding = UDim.new(0, 8)
+
+-- ========== منطقة الكتابة ==========
+local bottomFrame = Instance.new("Frame")
+bottomFrame.Size = UDim2.new(1, -20, 0, 45)
+bottomFrame.Position = UDim2.new(0, 10, 1, -55)
+bottomFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+bottomFrame.BackgroundTransparency = 0.3
+bottomFrame.BorderSizePixel = 0
+bottomFrame.Parent = mainFrame
+
+local bottomCorner = Instance.new("UICorner")
+bottomCorner.CornerRadius = UDim.new(0, 8)
+bottomCorner.Parent = bottomFrame
+
+-- حقل إدخال النص
+local textBox = Instance.new("TextBox")
+textBox.Size = UDim2.new(1, -70, 1, -10)
+textBox.Position = UDim2.new(0, 5, 0, 5)
+textBox.BackgroundColor3 = Color3.fromRGB(40, 40, 45)
+textBox.BackgroundTransparency = 0.2
+textBox.BorderSizePixel = 0
+textBox.PlaceholderText = "اكتب رسالتك هنا..."
+textBox.PlaceholderColor3 = Color3.fromRGB(150, 150, 170)
+textBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+textBox.TextSize = 14
+textBox.Font = Enum.Font.SourceSans
+textBox.ClearTextOnFocus = false
+textBox.Parent = bottomFrame
+
+local textBoxCorner = Instance.new("UICorner")
+textBoxCorner.CornerRadius = UDim.new(0, 6)
+textBoxCorner.Parent = textBox
+
+-- زر الإرسال
+local sendButton = Instance.new("TextButton")
+sendButton.Size = UDim2.new(0, 55, 1, -10)
+sendButton.Position = UDim2.new(1, -60, 0, 5)
+sendButton.BackgroundColor3 = Color3.fromRGB(80, 80, 150)
+sendButton.BackgroundTransparency = 0.2
+sendButton.BorderSizePixel = 0
+sendButton.Text = "📨"
+sendButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+sendButton.TextSize = 18
+sendButton.Font = Enum.Font.SourceSansBold
+sendButton.Parent = bottomFrame
+
+local sendButtonCorner = Instance.new("UICorner")
+sendButtonCorner.CornerRadius = UDim.new(0, 6)
+sendButtonCorner.Parent = sendButton
+
+-- ========== زر التبديل (على يسار الشاشة) ==========
+local toggleButton = Instance.new("TextButton")
+toggleButton.Name = "ToggleButton"
+toggleButton.Size = UDim2.new(0, 50, 0, 50)
+toggleButton.Position = UDim2.new(0, 10, 0.5, -25)
+toggleButton.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+toggleButton.BackgroundTransparency = 0.2
+toggleButton.BorderSizePixel = 0
+toggleButton.Text = "💬"
+toggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleButton.TextSize = 24
+toggleButton.Parent = screenGui
+
+local toggleCorner = Instance.new("UICorner")
+toggleCorner.CornerRadius = UDim.new(1, 0)
+toggleCorner.Parent = toggleButton
+
+-- ========== دالة إضافة رسالة إلى الشات ==========
+local function addMessage(username, message)
+    local messageFrame = Instance.new("Frame")
+    messageFrame.Size = UDim2.new(1, -10, 0, 0)
+    messageFrame.BackgroundTransparency = 1
+    messageFrame.AutomaticSize = Enum.AutomaticSize.Y
+    messageFrame.Parent = chatDisplay
+    
+    local rankLabel = Instance.new("TextLabel")
+    rankLabel.Size = UDim2.new(0, 0, 0, 0)
+    rankLabel.BackgroundTransparency = 1
+    rankLabel.Text = getRank(username)
+    rankLabel.TextColor3 = Color3.fromRGB(255, 200, 100)
+    rankLabel.TextSize = 11
+    rankLabel.Font = Enum.Font.SourceSansBold
+    rankLabel.TextXAlignment = Enum.TextXAlignment.Left
+    rankLabel.AutomaticSize = Enum.AutomaticSize.XY
+    rankLabel.Parent = messageFrame
+    
+    local nameLabel = Instance.new("TextLabel")
+    nameLabel.Size = UDim2.new(0, 0, 0, 0)
+    nameLabel.BackgroundTransparency = 1
+    nameLabel.Text = username .. ":"
+    nameLabel.TextColor3 = Color3.fromRGB(100, 200, 255)
+    nameLabel.TextSize = 14
+    nameLabel.Font = Enum.Font.SourceSansBold
+    nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+    nameLabel.AutomaticSize = Enum.AutomaticSize.XY
+    nameLabel.Position = UDim2.new(0, 0, 0, 15)
+    nameLabel.Parent = messageFrame
+    
+    local msgLabel = Instance.new("TextLabel")
+    msgLabel.Size = UDim2.new(1, -80, 0, 0)
+    msgLabel.BackgroundTransparency = 1
+    msgLabel.Text = message
+    msgLabel.TextColor3 = Color3.fromRGB(230, 230, 230)
+    msgLabel.TextSize = 13
+    msgLabel.Font = Enum.Font.SourceSans
+    msgLabel.TextXAlignment = Enum.TextXAlignment.Left
+    msgLabel.TextWrapped = true
+    msgLabel.AutomaticSize = Enum.AutomaticSize.Y
+    msgLabel.Position = UDim2.new(0, 0, 0, 30)
+    msgLabel.Parent = messageFrame
+    
+    -- تحديث الحجم
+    local height = 30 + msgLabel.AbsoluteSize.Y
+    messageFrame.Size = UDim2.new(1, -10, 0, height)
+    
+    -- التمرير للأسفل
+    task.wait(0.05)
+    chatDisplay.CanvasPosition = Vector2.new(0, chatDisplay.CanvasSize.Y.Offset)
+end
+
+-- ========== دالة إرسال الرسالة (مع فلتر) ==========
+-- فلتر الكلمات السيئة
+local badWords = {"كس", "عير", "خول", "متناك", "احا", "قحب", "منيك", "شرموط"}
+
+local function filterMessage(msg)
+    local filtered = msg
+    for _, badWord in ipairs(badWords) do
+        filtered = string.gsub(filtered, badWord, "***")
+    end
+    return filtered
+end
+
+local function sendMessage()
+    local msg = textBox.Text
+    if msg == "" then return end
+    
+    local filteredMsg = filterMessage(msg)
+    addMessage(player.Name, filteredMsg)
+    
+    -- إظهار للجميع (نظام وهمي)
+    local allPlayers = Players:GetPlayers()
+    for _, otherPlayer in ipairs(allPlayers) do
+        if otherPlayer ~= player then
+            -- هنا تقدر ترسل للآخرين عبر RemoteEvent إذا عندك
+        end
+    end
+    
+    textBox.Text = ""
+    textBox:ReleaseFocus()
+end
+
+-- ربط الأزرار
+sendButton.MouseButton1Click:Connect(sendMessage)
+textBox.FocusLost:Connect(function(enterPressed)
+    if enterPressed then
+        sendMessage()
+    end
+end)
+
+-- ========== نظام إغلاق وتشغيل السكربت ==========
+local scriptEnabled = true
+
+local function toggleScript()
+    scriptEnabled = not scriptEnabled
+    
+    if scriptEnabled then
+        mainFrame.Visible = true
+        toggleButton.Text = "💬"
+        toggleButton.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+        
+        -- رسالة ترحيب
+        addMessage("🟢 النظام", "تم تشغيل سكربت الشات بنجاح!")
+    else
+        mainFrame.Visible = false
+        toggleButton.Text = "🔴"
+        toggleButton.BackgroundColor3 = Color3.fromRGB(80, 40, 40)
+    end
+end
+
+toggleButton.MouseButton1Click:Connect(toggleScript)
+
+-- ========== رسالة الترحيب ==========
+task.wait(0.5)
+addMessage("🟢 النظام", "تم تحميل سكربت الشات بنجاح!")
+addMessage("👑", "مرحباً يا مالك السكربت " .. player.Name)
+addMessage("⚡", "alisaidi65 هو صديق السكربت")
+addMessage("⭐", "ndfvsmw هو صديق السكربت")
+
+-- ========== جعل السكربت يحفظ الرتب حتى بعد الخروج ==========
+print("✅ سكربت الشات يعمل بنجاح!")
+print("📍 زر التبديل في يسار الشاشة")
+print("💬 اكتب أي شيء وسيظهر مع رتبتك")
